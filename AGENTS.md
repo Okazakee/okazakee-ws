@@ -8,10 +8,9 @@ Next.js 16 personal portfolio and blog. TypeScript throughout, React 19, Supabas
 > credentials. The public cache vocabulary lives in
 > `src/libs/content/cacheTags.ts`; the CMS sends signed content-change events
 > to `/api/internal/content-revalidate`, which validates them (HMAC, replay
-> window, hard-coded tag allowlist) and calls `revalidateTag(tag, { expire: 0 })`
-> — immediate expiry, so a committed CMS edit can never keep being served the
-> previous render.
-> Legacy `/{locale}/cms*` URLs redirect to the CMS via
+> window, hard-coded tag allowlist) and calls `revalidateTag(tag, { expire: 0 })`.
+> That is immediate expiry, so a committed CMS edit can never keep being served
+> the previous render. Legacy `/{locale}/cms*` URLs redirect to the CMS via
 > `LEGACY_CMS_REDIRECT_HOST` in `src/proxy.ts`.
 
 ## 2. Repository Structure
@@ -37,7 +36,7 @@ src/
   config/                           # Env + runtime config (public, shared)
   hooks/                            # Client hooks (useZoom)
   i18n/                             # next-intl config (routing, request) + public messages
-  libs/                           # Shared libs (requests intake, search, throttle, content contract)
+  libs/                             # Shared libs (requests intake, search, throttle, content contract)
   store/                            # Zustand stores (themeStore)
   types/                            # Shared domain types (fetchedData.types)
   utils/                            # Utilities (getData, debounce, formatDate, Supabase stateless client)
@@ -59,8 +58,8 @@ src/
 - Type check: `bunx tsc --noEmit`
 
 CI (`.github/workflows/ci.yml`, `master`/`beta` + PRs) runs install → lint →
-test → build → typecheck (build before typecheck: fresh checkouts need
-`.next/types`).
+test → build → typecheck. Build runs before typecheck because fresh checkouts
+need `.next/types`.
 
 ## 6. Code Formatting
 
@@ -85,11 +84,11 @@ test → build → typecheck (build before typecheck: fresh checkouts need
 - **Blank lines after imports:** 1 blank line before first definition.
 - **Trailing newline:** Always present at EOF.
 - **Trailing whitespace:** Never present (Biome strips it).
-- **Spacing — operators:** `x = 1` (single space around `=`, `+`, `-`, etc.).
-- **Spacing — inside brackets:** `f(x)` not `f( x )`. `{ key: value }` not `{key:value}`.
-- **Spacing — after commas:** `a, b` (single space after comma).
-- **Spacing — colons in types:** `key: Type` (space after colon, no space before).
-- **Spacing — decorators/semicolons:** No blank line before decorator; no decorators used in this codebase.
+- **Spacing around operators:** `x = 1` (single space around `=`, `+`, `-`, etc.).
+- **Spacing inside brackets:** `f(x)` not `f( x )`; `{ key: value }` not `{key:value}`.
+- **Spacing after commas:** `a, b` (single space after comma).
+- **Spacing around colons in types:** `key: Type` (space after colon, no space before).
+- **Spacing around decorators and semicolons:** No blank line before a decorator; no decorators are used in this codebase.
 - **Import block formatting:** One import per line (default Biome behavior with `organizeImports: "on"`).
 - **Line continuation:** Implicit via open bracket/parenthesis (no backslash).
 
@@ -178,24 +177,24 @@ export async function getPosts(): Promise<BlogPost[] | null> {
 | `@layout/*` | `./src/components/layout/*` | yes |
 | `@utils/*` | `./src/utils/*` | yes |
 | `@public/*` | `./src/app/public/*` | yes (logos, fonts) |
-| `@libs/*` | `./src/libs/*` | no — import via `@/libs/*` |
-| `@types/*` | `./src/types/*` | no — import via `@/types/*` |
-| `@store/*` | `./src/store/*` | no — import via `@/store/*` |
-| `@app/*` | `./src/app/*` | no — import via `@/app/*` |
+| `@libs/*` | `./src/libs/*` | no; import via `@/libs/*` |
+| `@types/*` | `./src/types/*` | no; import via `@/types/*` |
+| `@store/*` | `./src/store/*` | no; import via `@/store/*` |
+| `@app/*` | `./src/app/*` | no; import via `@/app/*` |
 | `@api/*` | `./src/app/api/*` | no |
-| `@config/*` | `./*config.ts` | no — **dead**, resolves to the repo root; config lives in `src/config/`, import via `@/config/*` |
-| `@blog/*` `@portfolio/*` `@fonts/*` `@styles/*` | `./src/blog/*` etc. | no — no matching directories exist |
+| `@config/*` | `./*config.ts` | no; **dead**, resolves to the repo root. Config lives in `src/config/`, import via `@/config/*` |
+| `@blog/*` `@portfolio/*` `@fonts/*` `@styles/*` | `./src/blog/*` etc. | no; no matching directories exist |
 
 - **Supabase clients:** the public site is read-only for CONTENT, and every
   read client is stateless, built from `publicConfig` with the publishable
-  key (`@supabase/supabase-js`). There are three module-level instances — the
+  key (`@supabase/supabase-js`). There are three module-level instances: the
   read layer (`src/utils/getData.ts`) and the two view-counter server actions
   (`src/app/actions/getCurrentViews.ts`, `src/app/actions/incrementViews.ts`).
   The single exception is the **project-request intake**
-  (`src/libs/requests/store.ts` via `src/config/requests.ts`): it holds a
+  (`src/libs/requests/store.ts` via `src/config/requests.ts`). It holds a
   server-only secret key because `project_requests` has no anon/authenticated
-  grant — it holds a visitor's name, email and free text, so the public form
-  is the only writer that can accept an anonymous submission. That key is
+  grant: the table holds a visitor's name, email and free text, so the public
+  form is the only writer that can accept an anonymous submission. That key is
   server-only (never `NEXT_PUBLIC_`, never in a client import graph) and the
   CMS still owns every content write.
 - **Never use relative imports** for anything outside the immediate sibling directory. Always use `@/` aliases.
@@ -266,9 +265,9 @@ does). Tests live next to sources as `*.test.ts` (currently: cache-tag
 vocabulary, the revalidation contract, legacy-CMS route matching, post href /
 title slugging, JSON-LD structured data and the theme store). Run with
 `bun run test` (`vitest run`). CI (`.github/workflows/ci.yml`) runs lint,
-test, build, then typecheck (build first: fresh checkouts need `.next/types`
-for image/route module resolution). When tests are added, follow existing
-conventions for file placement, naming, and structure.
+test, build, then typecheck. Build runs first so fresh checkouts have
+`.next/types` for image/route module resolution. When tests are added, follow
+existing conventions for file placement, naming, and structure.
 
 ## 13. Git
 
@@ -298,7 +297,7 @@ merge, or delete branches unless the owner explicitly requests it.
 ## 14. Dependencies and Tooling
 
 - **Package manager:** bun (`packageManager: "bun@1.3.14"` in `package.json`). Always use `bun` not `npm`/`yarn`/`pnpm`.
-- **Lockfile:** `bun.lock` — committed to the repo.
+- **Lockfile:** `bun.lock`, committed to the repo.
 - **Add dependency:** `bun add <package>` (prod) or `bun add -d <package>` (dev).
 - **Linter/Formatter:** Biome 2.6.3. Config: `biome.json`.
 - **Type checker:** TypeScript 7.0.2 with `strict: true`. Config: `tsconfig.json`. Next 16.4.3 type-checks the build through the project-local TypeScript CLI, and CI runs `bunx tsc --noEmit` as well; there is no loader patch or `postinstall` step.
@@ -316,21 +315,21 @@ merge, or delete branches unless the owner explicitly requests it.
 - **Never use relative imports across directory boundaries.** Use `@/` path aliases defined in `tsconfig.json`.
 - **Never call Supabase directly from client components (browser).** Use server actions (`'use server'`) to proxy all Supabase calls.
 - **Never commit `.env.local`** or any file containing secrets.
-- **Never commit or push directly to `master`/`beta`.** Work on a branch and open a PR — the only exception is a direct push you explicitly asked for in the session (§13.1).
+- **Never commit or push directly to `master`/`beta`.** Work on a branch and open a PR; the only exception is a direct push you explicitly asked for in the session (§13.1).
 - **Never open a PR, or merge one, without the owner's go-ahead.** A pushed branch is not a PR request; wait for confirmation (§13.1).
 - **Never add a `'use server'` directive inside a file that also has `'use client'`.** These directives are mutually exclusive at the file level.
 - **Never import server-only modules (like `next/headers`, `next/cache`) into client components.** Keep server and client code separated.
 - **Never use `console.log` in production paths.** Use `console.error` for server-side error logging. The one documented exception is the revalidation route's `[content-revalidate]` success event log.
 - **Never define React component state inline in the JSX render path.** Use Zustand stores for shared state, `useState`/`useReducer` for local state.
-- **Never add a dependency with npm/yarn/pnpm** — always use `bun add`.
+- **Never add a dependency with npm/yarn/pnpm.** Always use `bun add`.
 - **Never export a component as default** unless it is a Next.js page or layout file. Use named exports.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+This version has breaking changes: APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+This block is written and re-added by `next dev`; verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
